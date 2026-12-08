@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quem é esse Pokémon?</title>
+<style>
+  body{font-family:Arial,sans-serif;background:#ffcb05;color:#222;text-align:center;padding:20px;margin:0}
+  h1{color:#3b4cca}
+  #jogo{background:#fff;max-width:420px;margin:auto;padding:20px;border-radius:16px;box-shadow:0 4px 12px #0003}
+  #imagem{width:250px;height:250px;object-fit:contain;transition:filter .5s}
+  #imagem.escondido{filter:brightness(0)}
+  .opcoes{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:15px 0}
+  .opcoes button{padding:12px;font-size:1rem;border:none;border-radius:8px;background:#3b4cca;color:#fff;cursor:pointer;text-transform:capitalize}
+  .opcoes button.certo{background:#2e9e44}
+  .opcoes button.errado{background:#d33}
+  #proxima{padding:10px 20px;border:none;border-radius:8px;background:#ffcb05;font-weight:bold;cursor:pointer;display:none}
+  #placar{font-weight:bold}
+</style>
+</head>
+<body>
+<h1>❓ Quem é esse Pokémon?</h1>
+<div id="jogo">
+  <p id="placar">Acertos: 0 / 0</p>
+  <img id="imagem" class="escondido" alt="Pokémon misterioso">
+  <p id="resultado">Carregando...</p>
+  <div class="opcoes" id="opcoes"></div>
+  <button id="proxima">Próximo Pokémon →</button>
+</div>
+
+<script>
+// API usada: PokeAPI (https://pokeapi.co)
+const API_URL = "https://pokeapi.co/api/v2/pokemon/";
+let acertos = 0, total = 0, respostaCerta = "";
+
+const numeroAleatorio = () => Math.floor(Math.random() * 151) + 1; // 1ª geração
+
+// >>> AQUI O CÓDIGO CHAMA A API <<<
+async function buscarPokemon(id) {
+  const resposta = await fetch(API_URL + id);   // chamada à API
+  return resposta.json();
+}
+
+async function novaRodada() {
+  document.getElementById("proxima").style.display = "none";
+  document.getElementById("resultado").textContent = "Carregando...";
+  document.getElementById("opcoes").innerHTML = "";
+  const img = document.getElementById("imagem");
+  img.classList.add("escondido");
+
+  // sorteia 4 ids diferentes
+  const ids = new Set();
+  while (ids.size < 4) ids.add(numeroAleatorio());
+  const pokemons = await Promise.all([...ids].map(buscarPokemon));
+
+  const certo = pokemons[0];                       // o primeiro é o correto
+  respostaCerta = certo.name;
+  img.src = certo.sprites.other["official-artwork"].front_default;
+
+  const embaralhados = pokemons.sort(() => Math.random() - 0.5);
+  const opcoes = document.getElementById("opcoes");
+  embaralhados.forEach(p => {
+    const botao = document.createElement("button");
+    botao.textContent = p.name;
+    botao.onclick = () => responder(botao, p.name);
+    opcoes.appendChild(botao);
+  });
+  document.getElementById("resultado").textContent = "Quem é esse Pokémon?";
+}
+
+function responder(botao, escolha) {
+  total++;
+  document.querySelectorAll(".opcoes button").forEach(b => {
+    b.disabled = true;
+    if (b.textContent === respostaCerta) b.classList.add("certo");
+  });
+  if (escolha === respostaCerta) {
+    acertos++;
+    document.getElementById("resultado").textContent = "✅ Acertou!";
+  } else {
+    botao.classList.add("errado");
+    document.getElementById("resultado").textContent = `❌ Era ${respostaCerta}!`;
+  }
+  document.getElementById("imagem").classList.remove("escondido");
+  document.getElementById("placar").textContent = `Acertos: ${acertos} / ${total}`;
+  document.getElementById("proxima").style.display = "inline-block";
+}
+
+document.getElementById("proxima").onclick = novaRodada;
+novaRodada();
+</script>
+</body>
+</html>
